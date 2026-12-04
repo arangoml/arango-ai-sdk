@@ -1,0 +1,118 @@
+# Publishes arango-ai-sdk to TestPyPI and then to public PyPI when a GitHub
+# Release is published. Modelled on python-arango's .github/workflows/pypi.yaml.
+#
+# Security rules this follows:
+#   - No PyPI token anywhere. Both uploads use PyPI Trusted Publishing: GitHub
+#     hands the job a short-lived OIDC token (`id-token: write`) and PyPI accepts
+#     it because this repository, this file and the environment name are
+#     registered as a "trusted publisher" on the PyPI project.
+#   - The real PyPI upload runs in the `pypi` environment, which must have
+#     required reviewers, so a person approves every public release.
+#
+# CircleCI keeps doing what it does today (lint, tests, integration tests and
+# dev builds to the private index). Only the public publish lives here.
+
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+# Least privilege by default; only the upload jobs get an OIDC token.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # hatch-vcs derives the version from `git describe`, which needs the
+          # tags and the full history (same reason as in docs.yml).
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          # Same uv as .circleci/config.yml and docs.yml.
+          version: "0.6.3"
+
+      - name: Sync environment
+        run: uv sync --locked
+
+      # A cheap last check on the exact commit being released. Integration and
+      # system tests run in CircleCI; whether a green run there is required
+      # before publishing is decision D4 in RELEASE_PLAN.md.
+      - name: Unit tests
+        run: uv run pytest -m "not integration"
+
+      - name: Build wheel and sdist
+        run: uv build
+
+      # Install the built wheel into a fresh environment, outside the checkout,
+      # and import it: proves the file users download actually works. The
+      # installed version must also be a clean public version (no "+g<hash>"
+      # local part, which PyPI rejects) matching the tag (v0.1.0 -> 0.1.0).
+      - name: Smoke-test the wheel
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          uv venv /tmp/smoke
+          uv pip install --python /tmp/smoke/bin/python dist/*.whl
+          cd /tmp
+          /tmp/smoke/bin/python - <<'EOF'
+          import os
+          import arango_ai_sdk
+          version, tag = arango_ai_sdk.__version__, os.environ["TAG"]
+          print(f"Installed version: {version}, release tag: {tag}")
+          assert "+" not in version, f"{version} has a local segment; the tree was not clean or the tag is wrong."
+          assert f"v{version}" == tag, f"Version {version} does not match tag {tag}."
+          EOF
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish to PyPI
+    needs: testpypi
+    # Proposed (decision D2): a release marked "pre-release" on GitHub, such as
+    # v0.2.0rc1, stops after TestPyPI. Remove this line if rc builds should go
+    # to public PyPI too.
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment pause the job until approved.
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
