@@ -53,33 +53,26 @@ jobs:
       - name: Build wheel and sdist
         run: uv build
 
-      # The tag must produce a clean public version: no "+g<hash>" local part
-      # (PyPI rejects it) and the same number as the tag (v0.1.0 -> 0.1.0).
-      - name: Check version matches the release tag
+      # Install the built wheel into a fresh environment, outside the checkout,
+      # and import it: proves the file users download actually works. The
+      # installed version must also be a clean public version (no "+g<hash>"
+      # local part, which PyPI rejects) matching the tag (v0.1.0 -> 0.1.0).
+      - name: Smoke-test the wheel
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          set -euo pipefail
-          VERSION="$(basename "$(ls dist/*.whl | head -1)" | cut -d- -f2)"
-          echo "Built version: ${VERSION}, release tag: ${TAG}"
-          if [[ "${VERSION}" == *"+"* ]]; then
-            echo "Version has a local segment; the tree was not clean or the tag is wrong."
-            exit 1
-          fi
-          if [[ "v${VERSION}" != "${TAG}" ]]; then
-            echo "Version ${VERSION} does not match tag ${TAG}."
-            exit 1
-          fi
-
-      # Install the built wheel into a fresh environment, outside the checkout,
-      # and import it: proves the file users download actually works.
-      - name: Smoke-test the wheel
         run: |
           set -euo pipefail
           uv venv /tmp/smoke
           uv pip install --python /tmp/smoke/bin/python dist/*.whl
           cd /tmp
-          /tmp/smoke/bin/python -c "import arango_ai_sdk; print(arango_ai_sdk.__version__)"
+          /tmp/smoke/bin/python - <<'EOF'
+          import os
+          import arango_ai_sdk
+          version, tag = arango_ai_sdk.__version__, os.environ["TAG"]
+          print(f"Installed version: {version}, release tag: {tag}")
+          assert "+" not in version, f"{version} has a local segment; the tree was not clean or the tag is wrong."
+          assert f"v{version}" == tag, f"Version {version} does not match tag {tag}."
+          EOF
 
       - uses: actions/upload-artifact@v5
         with:
