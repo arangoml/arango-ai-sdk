@@ -45,8 +45,8 @@ jobs:
         run: uv sync --locked
 
       # A cheap last check on the exact commit being released. Integration and
-      # system tests run in CircleCI; whether a green run there is required
-      # before publishing is decision D4 in RELEASE_PLAN.md.
+      # system tests are not run here: they run in CircleCI's `qa` workflow on
+      # main, and the PyPI approver checks that run is green (see the pypi job).
       - name: Unit tests
         run: uv run pytest -m "not integration"
 
@@ -96,16 +96,22 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+          # Re-running all jobs (e.g. after the PyPI approval was rejected) must
+          # not fail here just because this version is already on TestPyPI.
+          skip-existing: true
 
   pypi:
     name: Publish to PyPI
     needs: testpypi
-    # Proposed (decision D2): a release marked "pre-release" on GitHub, such as
-    # v0.2.0rc1, stops after TestPyPI. Remove this line if rc builds should go
-    # to public PyPI too.
-    if: ${{ !github.event.release.prerelease }}
+    # Pre-releases (tags like v0.2.0rc1) stop after TestPyPI so they can be
+    # checked there; only final versions go on to public PyPI. The tag is
+    # checked too, in case "Set as a pre-release" was not ticked.
+    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name, 'rc') }}
     runs-on: ubuntu-latest
     # Required reviewers on this environment pause the job until approved.
+    # Before approving, check that CircleCI's `qa` workflow for the tagged
+    # commit on main is green, including the integration and system tests.
+    # (The CircleCI `release` workflow for the tag runs only lint and unit tests.)
     environment: pypi
     permissions:
       id-token: write
