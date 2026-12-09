@@ -28,9 +28,11 @@ version: 2.1
 #     can go there. A dirty tree silently breaks this: it yields
 #     0.2.0.post1.dev0+g8ba97c9.d20260831 instead of 0.2.0.
 #
-# Destinations: everything currently goes to the private index (Google Artifact
-# Registry). Routing tag builds to public PyPI is still open - see the TODO in
-# the Publish step.
+# Destinations: CircleCI publishes only to the private index (Google Artifact
+# Registry). Public releases (TestPyPI, then PyPI) are published by the GitHub
+# Actions workflow .github/workflows/pypi.yaml, using Trusted Publishing when a
+# GitHub Release is published. Do not add a public PyPI publish (or a PyPI
+# token) here.
 # =============================================================================
 
 # Exact versions only: CircleCI resolves a float at config-compile time, so a
@@ -239,17 +241,8 @@ jobs:
 
             echo "Publishing ${PUBLISHED_VERSION} to ${BASE_URL}/"
 
-            # So far, we publish only to the private PyPI.
-            # TODO: route the publish step: if on a tag, publish to public PyPI, else to private.
-            # suggestion:
-            # if [ -n "${CIRCLE_TAG:-}" ]; then
-            # uv publish --username __token__ --password "${PYPI_TOKEN}"     # public
-            # else
-            # BASE_URL="${PYTHON_REPO_URL%/}"; BASE_URL="${BASE_URL%/simple}"
-            # uv publish --publish-url "${BASE_URL}/" --check-url "${BASE_URL}/simple/" \
-            #   --username "${PYPI_ACCOUNT_USER}" --password "${PYPI_ACCOUNT_KEY}"
-            # fi
-            # rc tags to be decided whether to be published publicly.
+            # Private index only. Public PyPI is published by
+            # .github/workflows/pypi.yaml (see the header of this file).
             uv publish \
               --publish-url "${BASE_URL}/" \
               --check-url "${BASE_URL}/simple/" \
