@@ -53,7 +53,9 @@ client = ArangoAIClient(
 )
 
 project = client.project.create(project_name="quickstart", project_type="autograph")
-key = client.secret_profile.create(name="quickstart-key", secret="<model API key>", provider="openai")
+key = client.secret_profile.create(
+    name="quickstart-key", secret="<model API key>", provider="openai"
+)
 
 # Every file directly inside the folder is uploaded under the category "articles".
 client.files.upload_folder(Path("docs"), scope=["quickstart", "articles"])
