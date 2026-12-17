@@ -42,7 +42,7 @@ are objects on the project handle those namespaces return, such as
 
 .. note::
 
-   The SDK is pre-alpha and grows one area at a time. This documentation covers
+   The SDK is in alpha and grows one area at a time. This documentation covers
    what is available today.
 
 .. toctree::

@@ -21,8 +21,8 @@ not exist, or a code block without a blank line before it.
 
 Every push to `main` publishes the built site to GitHub Pages through the
 `.github/workflows/docs.yml` workflow. It runs the same `make docs` and deploys
-`docs/_build/html`; nothing is committed. The site is private to the organisation. The URL
-is shown under Settings → Pages, and on the `github-pages` environment of each run.
+`docs/_build/html`; nothing is committed. The site is public at
+<http://arango-ai-sdk-reference.arango.ai/>.
 
 ## Layout
 
@@ -35,6 +35,8 @@ docs/
 ├── projects/               The `client.project` namespace
 ├── secret-profiles/        The `client.secret_profile` namespace
 ├── files/                  The `client.files` namespace
+├── autograph/              The project's `autograph` service
+├── autorag/                The project's `autorag` retrievers
 ├── errors/                 The exception tree and how to catch
 └── api/                    Reference generated from docstrings, one page per namespace
                             plus `models.rst` for the data classes they return

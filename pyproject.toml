@@ -1,14 +1,14 @@
 [project]
 name = "arango-ai-sdk"
 dynamic = ["version"]
-description = "Python SDK for the Arango AI Suite that helps developers build a context graph in a few steps."
+description = "Python SDK for AutoGraph in the Arango AI Suite: upload documents, build a context graph, and ask questions over it."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 authors = [{ name = "ArangoDB AI Services"}]
 keywords = ["arangodb", "graphrag", "autograph", "autorag", "sdk"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
@@ -22,6 +22,12 @@ dependencies = [
     "requests>=2.34.2",
     "requests-toolbelt>=1.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/arangoml/arango-ai-sdk"
+Documentation = "http://arango-ai-sdk-reference.arango.ai/"
+Repository = "https://github.com/arangoml/arango-ai-sdk"
+Changelog = "https://github.com/arangoml/arango-ai-sdk/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
