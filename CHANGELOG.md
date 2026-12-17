@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
 ### Changed
 
 - Group implementation modules by ownership: client-wide resources under
@@ -53,5 +55,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `AiProjectHandle.autorag`: deploy, list, get and remove the retrievers of a project, and ask one a question with `AutoRag.ask`.
 - Document AutoRAG: deploy, list and get, ask and undeploy pages, the query
   response and `QueryType`, and `AutoRagNotDeployedError` and `QueryFailedError`.
-- Apache License 2.0, a work-in-progress badge, and instructions to install from a clone of the
-  repository.
+- Publish releases to TestPyPI and then PyPI from a GitHub Actions workflow
+  (`.github/workflows/pypi.yaml`) with Trusted Publishing; each PyPI upload needs an approval.
+  Release candidates are published to PyPI too.
+- Apache License 2.0.
