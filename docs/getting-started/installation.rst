@@ -22,13 +22,12 @@ Install with uv
 Pre-release builds
 ------------------
 
-Release candidates are published to TestPyPI before they reach PyPI. To try
-one:
+Release candidates are published to PyPI too. ``pip install arango-ai-sdk``
+skips them, so to try one, pin its version (for example ``0.2.0rc1``):
 
 .. code-block:: bash
 
-   pip install --pre -i https://test.pypi.org/simple/ \
-     --extra-index-url https://pypi.org/simple/ arango-ai-sdk
+   pip install arango-ai-sdk==<version>
 
 Install from source
 -------------------
