@@ -467,7 +467,8 @@ jobs:
               trap - ERR
             done
       # Finds the JUnit XML the test pod wrote to /debug and stores it.
-      - store-test-results/collect-and-store
+      - store-test-results/collect-and-store:
+          store-full-artifacts: false
 
 workflows:
   # Feature branches: check, then publish a dev version so a colleague can
